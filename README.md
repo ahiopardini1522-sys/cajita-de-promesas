@@ -7,7 +7,8 @@ bíblica (Reina-Valera 1960) al azar.
 1. **Base + cajita animada** ✅
 2. **57 promesas con reflexión + una promesa por día** ✅
 3. **Crear imagen de la promesa, guardarla y compartirla** ✅
-4. Historial de favoritas
+4. **Editor de imágenes: 6 diseños, colores, letras, formatos y significado abajo** ✅
+5. Historial de favoritas
 
 ## Cómo obtener el APK (sin compilar en la compu)
 1. En GitHub, creá un repositorio nuevo llamado `cajita-de-promesas`.
