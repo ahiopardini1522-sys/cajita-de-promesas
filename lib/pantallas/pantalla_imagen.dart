@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:gal/gal.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,7 +17,7 @@ import '../widgets/disenos.dart';
 import '../widgets/fondos.dart';
 import '../widgets/tarjeta_promesa.dart';
 
-/// Editor de imagen: diseño, color, letra, formato y significado.
+/// Editor de imagen: diseño, color, letra, formato y más ajustes.
 class PantallaImagen extends StatefulWidget {
   const PantallaImagen({
     super.key,
@@ -32,17 +34,25 @@ class PantallaImagen extends StatefulWidget {
 
 class _PantallaImagenState extends State<PantallaImagen> {
   static const _marron = Color(0xFF8A5A44);
+  static const _crema = Color(0xFFFFF8EC);
 
   final _clave = GlobalKey();
   late final List<Plantilla> _plantillas = plantillasPara(widget.color);
 
   int _plantilla = 0;
   int _paleta = 0;
-  int _fuente = 3;
+  Paleta? _paletaMia;
+  int _fuente = indiceDeFuente('Manuscrita');
   int _formato = 0;
   bool _significado = true;
   bool _fuenteElegida = false;
+  Ajustes _ajustes = const Ajustes(marco: false);
+  File? _foto;
   bool _trabajando = false;
+
+  Plantilla get _plantillaActual => _plantillas[_plantilla];
+  Paleta get _paletaActual =>
+      _paletaMia ?? _plantillaActual.paletas[_paleta];
 
   @override
   void initState() {
@@ -56,17 +66,30 @@ class _PantallaImagenState extends State<PantallaImagen> {
     try {
       final p = await SharedPreferences.getInstance();
       if (!mounted) return;
+      final nombre = p.getString('img_plantilla_nombre');
+      var plantilla = _plantillas.indexWhere((x) => x.nombre == nombre);
+      if (plantilla < 0 || _plantillas[plantilla].tipo == TipoFondo.foto) {
+        plantilla = 0;
+      }
       setState(() {
-        _plantilla = (p.getInt('img_plantilla') ?? 0)
-            .clamp(0, _plantillas.length - 1).toInt();
+        _plantilla = plantilla;
         _paleta = (p.getInt('img_paleta') ?? 0)
-            .clamp(0, _plantillas[_plantilla].paletas.length - 1).toInt();
-        _fuente = (p.getInt('img_fuente') ??
-                _plantillas[_plantilla].fuenteSugerida)
-            .clamp(0, fuentes.length - 1).toInt();
+            .clamp(0, _plantillas[plantilla].paletas.length - 1)
+            .toInt();
+        _fuente = indiceDeFuente(p.getString('img_fuente_nombre') ??
+            _plantillas[plantilla].fuenteSugerida);
         _fuenteElegida = p.getBool('img_fuente_elegida') ?? false;
-        _formato = (p.getInt('img_formato') ?? 0).clamp(0, formatos.length - 1).toInt();
+        _formato =
+            (p.getInt('img_formato') ?? 0).clamp(0, formatos.length - 1).toInt();
         _significado = p.getBool('img_significado') ?? true;
+        _ajustes = Ajustes(
+          tamano: p.getDouble('img_tamano') ?? 1.0,
+          izquierda: p.getBool('img_izquierda') ?? false,
+          marco: p.getBool('img_marco') ?? _plantillas[plantilla].marco,
+          sombra: p.getBool('img_sombra') ?? _plantillas[plantilla].sombra,
+          marca: p.getBool('img_marca') ?? true,
+          adorno: p.getString('img_adorno'),
+        );
       });
     } catch (_) {}
   }
@@ -74,12 +97,23 @@ class _PantallaImagenState extends State<PantallaImagen> {
   Future<void> _guardarPreferencias() async {
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setInt('img_plantilla', _plantilla);
+      await p.setString('img_plantilla_nombre', _plantillaActual.nombre);
       await p.setInt('img_paleta', _paleta);
-      await p.setInt('img_fuente', _fuente);
+      await p.setString('img_fuente_nombre', fuentes[_fuente].nombre);
       await p.setBool('img_fuente_elegida', _fuenteElegida);
       await p.setInt('img_formato', _formato);
       await p.setBool('img_significado', _significado);
+      await p.setDouble('img_tamano', _ajustes.tamano);
+      await p.setBool('img_izquierda', _ajustes.izquierda);
+      await p.setBool('img_marco', _ajustes.marco);
+      await p.setBool('img_sombra', _ajustes.sombra);
+      await p.setBool('img_marca', _ajustes.marca);
+      final adorno = _ajustes.adorno;
+      if (adorno == null) {
+        await p.remove('img_adorno');
+      } else {
+        await p.setString('img_adorno', adorno);
+      }
     } catch (_) {}
   }
 
@@ -88,10 +122,46 @@ class _PantallaImagenState extends State<PantallaImagen> {
     _guardarPreferencias();
   }
 
+  void _elegirPlantilla(int i) {
+    _cambiar(() {
+      _plantilla = i;
+      _paleta = 0;
+      _paletaMia = null;
+      if (!_fuenteElegida) {
+        _fuente = indiceDeFuente(_plantillas[i].fuenteSugerida);
+      }
+      _ajustes = _ajustes.copiar(
+        marco: _plantillas[i].marco,
+        sombra: _plantillas[i].sombra,
+      );
+    });
+    if (_plantillas[i].tipo == TipoFondo.foto && _foto == null) {
+      _elegirFoto();
+    }
+  }
+
+  Future<void> _elegirFoto() async {
+    try {
+      final elegida = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 2160,
+        imageQuality: 92,
+      );
+      if (elegida == null || !mounted) return;
+      setState(() => _foto = File(elegida.path));
+    } catch (_) {
+      _aviso('No se pudo abrir la galería.');
+    }
+  }
+
   // ---------- Imagen ----------
 
   /// Convierte la tarjeta en una imagen PNG de 1080 px de ancho.
   Future<Uint8List> _crearPng() async {
+    try {
+      await GoogleFonts.pendingFonts();
+    } catch (_) {}
+    await WidgetsBinding.instance.endOfFrame;
     final boundary =
         _clave.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     final imagen = await boundary.toImage(
@@ -155,8 +225,7 @@ class _PantallaImagenState extends State<PantallaImagen> {
 
   @override
   Widget build(BuildContext context) {
-    final plantilla = _plantillas[_plantilla];
-    final paleta = plantilla.paletas[_paleta];
+    final plantilla = _plantillaActual;
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF6EA),
@@ -194,10 +263,12 @@ class _PantallaImagenState extends State<PantallaImagen> {
                         child: TarjetaPromesa(
                           promesa: widget.promesa,
                           plantilla: plantilla,
-                          paleta: paleta,
+                          paleta: _paletaActual,
                           fuente: fuentes[_fuente],
                           formato: formatos[_formato],
                           conSignificado: _significado,
+                          ajustes: _ajustes,
+                          foto: _foto,
                         ),
                       ),
                     ),
@@ -216,7 +287,7 @@ class _PantallaImagenState extends State<PantallaImagen> {
                 ],
               ),
               child: DefaultTabController(
-                length: 4,
+                length: 5,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -225,12 +296,16 @@ class _PantallaImagenState extends State<PantallaImagen> {
                       unselectedLabelColor: _marron,
                       indicatorColor: Cajita.rojoOscuro,
                       dividerColor: Colors.transparent,
-                      labelStyle: TextStyle(fontWeight: FontWeight.w700),
+                      labelPadding: EdgeInsets.zero,
+                      labelStyle:
+                          TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                      unselectedLabelStyle: TextStyle(fontSize: 13),
                       tabs: [
                         Tab(text: 'Diseño'),
                         Tab(text: 'Color'),
                         Tab(text: 'Letra'),
                         Tab(text: 'Formato'),
+                        Tab(text: 'Más'),
                       ],
                     ),
                     SizedBox(
@@ -242,6 +317,7 @@ class _PantallaImagenState extends State<PantallaImagen> {
                           _pestanaColor(plantilla),
                           _pestanaLetra(),
                           _pestanaFormato(),
+                          _pestanaMas(),
                         ],
                       ),
                     ),
@@ -262,33 +338,61 @@ class _PantallaImagenState extends State<PantallaImagen> {
         children: hijos,
       );
 
+  Widget _icono(IconData icono, {bool activo = false, String? texto}) =>
+      ColoredBox(
+        color: activo ? Cajita.rojoOscuro.withAlpha(30) : _crema,
+        child: Center(
+          child: texto != null
+              ? Text(texto, style: const TextStyle(fontSize: 22))
+              : Icon(icono,
+                  color: activo ? Cajita.rojoOscuro : const Color(0xFF6B4A3A)),
+        ),
+      );
+
   Widget _pestanaDiseno() => _fila([
         for (var i = 0; i < _plantillas.length; i++)
           _Opcion(
             elegida: i == _plantilla,
             etiqueta: _plantillas[i].nombreCorto,
-            onTap: () => _cambiar(() {
-              _plantilla = i;
-              _paleta = 0;
-              if (!_fuenteElegida) _fuente = _plantillas[i].fuenteSugerida;
-            }),
+            onTap: () => _elegirPlantilla(i),
             child: FondoTarjeta(
               tipo: _plantillas[i].tipo,
               paleta: _plantillas[i].paletas.first,
+              foto: _foto,
             ),
           ),
       ]);
 
   Widget _pestanaColor(Plantilla plantilla) => _fila([
+        if (plantilla.tipo == TipoFondo.foto)
+          _Opcion(
+            elegida: false,
+            etiqueta: _foto == null ? 'Elegir\nfoto' : 'Cambiar\nfoto',
+            onTap: _elegirFoto,
+            child: _icono(Icons.add_photo_alternate_rounded),
+          ),
+        _Opcion(
+          elegida: _paletaMia != null,
+          etiqueta: 'Mis\ncolores',
+          onTap: _abrirColoresLibres,
+          child: _icono(Icons.palette_rounded, activo: _paletaMia != null),
+        ),
         for (var i = 0; i < plantilla.paletas.length; i++)
           _Opcion(
-            elegida: i == _paleta,
+            elegida: _paletaMia == null && i == _paleta,
             etiqueta: plantilla.paletas[i].nombre,
-            onTap: () => _cambiar(() => _paleta = i),
+            onTap: () => _cambiar(() {
+              _paleta = i;
+              _paletaMia = null;
+            }),
             child: Stack(
               fit: StackFit.expand,
               children: [
-                FondoTarjeta(tipo: plantilla.tipo, paleta: plantilla.paletas[i]),
+                FondoTarjeta(
+                  tipo: plantilla.tipo,
+                  paleta: plantilla.paletas[i],
+                  foto: _foto,
+                ),
                 Center(
                   child: Text(
                     'Aa',
@@ -315,17 +419,15 @@ class _PantallaImagenState extends State<PantallaImagen> {
               _fuenteElegida = true;
             }),
             child: ColoredBox(
-              color: const Color(0xFFFFF8EC),
+              color: _crema,
               child: Center(
                 child: Text(
                   'Aa',
-                  style: TextStyle(
-                    fontFamily: fuentes[i].familia,
-                    fontWeight: fuentes[i].peso,
-                    fontStyle:
-                        fuentes[i].cursiva ? FontStyle.italic : FontStyle.normal,
-                    fontSize: 20 * fuentes[i].escala,
-                    color: const Color(0xFF3B2A20),
+                  style: fuentes[i].verso(
+                    TextStyle(
+                      fontSize: 20 * fuentes[i].escala,
+                      color: const Color(0xFF3B2A20),
+                    ),
                   ),
                 ),
               ),
@@ -340,11 +442,15 @@ class _PantallaImagenState extends State<PantallaImagen> {
             etiqueta: '${formatos[i].nombre}\n${formatos[i].uso}',
             onTap: () => _cambiar(() => _formato = i),
             child: ColoredBox(
-              color: const Color(0xFFFFF8EC),
+              color: _crema,
               child: Center(
                 child: Container(
-                  width: 30 * formatos[i].proporcion,
-                  height: 30,
+                  width: formatos[i].proporcion >= 1
+                      ? 30
+                      : 30 * formatos[i].proporcion,
+                  height: formatos[i].proporcion >= 1
+                      ? 30 / formatos[i].proporcion
+                      : 30,
                   decoration: BoxDecoration(
                     border: Border.all(color: Cajita.rojoOscuro, width: 2),
                     borderRadius: BorderRadius.circular(3),
@@ -356,19 +462,199 @@ class _PantallaImagenState extends State<PantallaImagen> {
         const SizedBox(width: 6),
         _Opcion(
           elegida: _significado,
-          etiqueta: _significado ? 'Significado\nincluido' : 'Sin\nsignificado',
+          etiqueta: _significado ? 'Con\nsignificado' : 'Sin\nsignificado',
           onTap: () => _cambiar(() => _significado = !_significado),
-          child: ColoredBox(
-            color: _significado
-                ? Cajita.rojoOscuro.withAlpha(30)
-                : const Color(0xFFF2F2F2),
-            child: Icon(
-              _significado ? Icons.notes_rounded : Icons.notes_outlined,
-              color: _significado ? Cajita.rojoOscuro : Colors.black38,
-            ),
-          ),
+          child: _icono(Icons.notes_rounded, activo: _significado),
         ),
       ]);
+
+  Widget _pestanaMas() {
+    final a = _ajustes;
+    return _fila([
+      _Opcion(
+        elegida: false,
+        etiqueta: 'Letra\nmás chica',
+        onTap: a.tamano <= 0.7
+            ? () {}
+            : () => _cambiar(() => _ajustes = a.copiar(tamano: a.tamano - 0.1)),
+        child: _icono(Icons.text_decrease_rounded),
+      ),
+      _Opcion(
+        elegida: false,
+        etiqueta: 'Letra\nmás grande',
+        onTap: a.tamano >= 1.4
+            ? () {}
+            : () => _cambiar(() => _ajustes = a.copiar(tamano: a.tamano + 0.1)),
+        child: _icono(Icons.text_increase_rounded),
+      ),
+      _Opcion(
+        elegida: a.izquierda,
+        etiqueta: a.izquierda ? 'A la\nizquierda' : 'Centrado',
+        onTap: () =>
+            _cambiar(() => _ajustes = a.copiar(izquierda: !a.izquierda)),
+        child: _icono(
+          a.izquierda
+              ? Icons.format_align_left_rounded
+              : Icons.format_align_center_rounded,
+          activo: a.izquierda,
+        ),
+      ),
+      _Opcion(
+        elegida: a.marco,
+        etiqueta: 'Marco',
+        onTap: () => _cambiar(() => _ajustes = a.copiar(marco: !a.marco)),
+        child: _icono(Icons.crop_square_rounded, activo: a.marco),
+      ),
+      _Opcion(
+        elegida: a.sombra,
+        etiqueta: 'Sombra\nen letras',
+        onTap: () => _cambiar(() => _ajustes = a.copiar(sombra: !a.sombra)),
+        child: _icono(Icons.format_color_text_rounded, activo: a.sombra),
+      ),
+      _Opcion(
+        elegida: a.marca,
+        etiqueta: 'Nombre\nde la app',
+        onTap: () => _cambiar(() => _ajustes = a.copiar(marca: !a.marca)),
+        child: _icono(Icons.label_rounded, activo: a.marca),
+      ),
+      const SizedBox(width: 6),
+      _Opcion(
+        elegida: a.adorno == null,
+        etiqueta: 'Adorno\nautomático',
+        onTap: () => _cambiar(() => _ajustes = a.copiar(adornoAuto: true)),
+        child: _icono(Icons.auto_awesome_rounded, activo: a.adorno == null),
+      ),
+      _Opcion(
+        elegida: a.adorno == '',
+        etiqueta: 'Sin\nadorno',
+        onTap: () => _cambiar(() => _ajustes = a.copiar(adorno: '')),
+        child: _icono(Icons.block_rounded, activo: a.adorno == ''),
+      ),
+      for (final s in adornos)
+        _Opcion(
+          elegida: a.adorno == s,
+          etiqueta: 'Adorno',
+          onTap: () => _cambiar(() => _ajustes = a.copiar(adorno: s)),
+          child: _icono(Icons.star, activo: a.adorno == s, texto: s),
+        ),
+    ]);
+  }
+
+  // ---------- Colores propios ----------
+
+  Future<void> _abrirColoresLibres() async {
+    final base = _paletaActual;
+    final tipo = _plantillaActual.tipo;
+    var fondo1 = base.fondo.first.withAlpha(255);
+    var fondo2 = base.fondo.last.withAlpha(255);
+    var letras = base.texto;
+    var detalles = base.acento;
+
+    void aplicar() => _cambiar(
+          () => _paletaMia = paletaLibre(tipo, fondo1, fondo2, letras, detalles),
+        );
+
+    aplicar();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      barrierColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (contexto) => StatefulBuilder(
+        builder: (contexto, refrescar) {
+          Widget grupo(String titulo, Color actual, ValueChanged<Color> elegir) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                  child: Text(
+                    titulo,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Cajita.rojoOscuro,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    children: [
+                      for (final c in coloresLibres)
+                        GestureDetector(
+                          onTap: () {
+                            refrescar(() => elegir(c));
+                            aplicar();
+                          },
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            decoration: BoxDecoration(
+                              color: c,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: c == actual
+                                    ? Cajita.rojoOscuro
+                                    : const Color(0x33000000),
+                                width: c == actual ? 3 : 1,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          }
+
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 8),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.black26,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  grupo(
+                    tipo == TipoFondo.foto ? 'Filtro sobre la foto' : 'Fondo',
+                    fondo1,
+                    (c) => fondo1 = c,
+                  ),
+                  if (tipo != TipoFondo.foto &&
+                      tipo != TipoFondo.minimalista &&
+                      tipo != TipoFondo.lunares)
+                    grupo('Segundo color del fondo', fondo2, (c) => fondo2 = c),
+                  grupo('Letras', letras, (c) => letras = c),
+                  grupo('Cita y detalles', detalles, (c) => detalles = c),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: () => Navigator.of(contexto).pop(),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Cajita.rojoOscuro,
+                    ),
+                    child: const Text('Listo'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   Widget _botones() => Padding(
         padding: const EdgeInsets.fromLTRB(20, 2, 20, 14),
@@ -445,6 +731,7 @@ class _Opcion extends StatelessWidget {
               etiqueta,
               textAlign: TextAlign.center,
               maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 10.5,
                 height: 1.15,
