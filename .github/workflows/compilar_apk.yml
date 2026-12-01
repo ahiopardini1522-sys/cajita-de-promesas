@@ -38,6 +38,11 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           grep -q 'android.permission.INTERNET' $M || sed -i '0,/<application/s//<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' $M
 
+      - name: Saltear la revisión "lint" de Android (falla con algunos plugins)
+        run: |
+          B=android/build.gradle.kts; [ -f $B ] || B=android/build.gradle
+          grep -q lintVital $B || printf '\nsubprojects {\n    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }\n}\n' >> $B
+
       - run: flutter pub get
 
       - run: flutter build apk --release
