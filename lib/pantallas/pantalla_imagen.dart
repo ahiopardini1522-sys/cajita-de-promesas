@@ -350,6 +350,12 @@ class _PantallaImagenState extends State<PantallaImagen> {
       );
 
   Widget _pestanaDiseno() => _fila([
+        _Opcion(
+          elegida: false,
+          etiqueta: 'Ver\ntodos',
+          onTap: _verTodosLosDisenos,
+          child: _icono(Icons.grid_view_rounded),
+        ),
         for (var i = 0; i < _plantillas.length; i++)
           _Opcion(
             elegida: i == _plantilla,
@@ -538,6 +544,122 @@ class _PantallaImagenState extends State<PantallaImagen> {
           child: _icono(Icons.star, activo: a.adorno == s, texto: s),
         ),
     ]);
+  }
+
+  // ---------- Todos los diseños en grilla ----------
+
+  Future<void> _verTodosLosDisenos() async {
+    final elegido = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFFFF6EA),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (contexto) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.88,
+        maxChildSize: 0.95,
+        minChildSize: 0.5,
+        builder: (contexto, scroll) => Column(
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.black26,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text(
+                'Elegí un diseño (${_plantillas.length})',
+                style: const TextStyle(
+                  fontFamily: 'serif',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: Cajita.rojoOscuro,
+                ),
+              ),
+            ),
+            Expanded(
+              child: GridView.builder(
+                controller: scroll,
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 0.82,
+                ),
+                itemCount: _plantillas.length,
+                itemBuilder: (_, i) {
+                  final pl = _plantillas[i];
+                  final elegida = i == _plantilla;
+                  return GestureDetector(
+                    onTap: () => Navigator.of(contexto).pop(i),
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: EdgeInsets.all(elegida ? 3 : 1),
+                            decoration: BoxDecoration(
+                              color: elegida
+                                  ? Cajita.rojoOscuro
+                                  : const Color(0x26000000),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: RepaintBoundary(
+                                child: FittedBox(
+                                  fit: BoxFit.cover,
+                                  child: TarjetaPromesa(
+                                    promesa: widget.promesa,
+                                    plantilla: pl,
+                                    paleta: pl.paletas.first,
+                                    fuente: fuentes[_fuenteElegida
+                                        ? _fuente
+                                        : indiceDeFuente(pl.fuenteSugerida)],
+                                    formato: formatos[0],
+                                    conSignificado: false,
+                                    ajustes: Ajustes(
+                                      marco: pl.marco,
+                                      sombra: pl.sombra,
+                                      marca: false,
+                                    ),
+                                    foto: _foto,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          pl.nombreCorto,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight:
+                                elegida ? FontWeight.w700 : FontWeight.w500,
+                            color: elegida ? Cajita.rojoOscuro : _marron,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (elegido != null && mounted) _elegirPlantilla(elegido);
   }
 
   // ---------- Colores propios ----------

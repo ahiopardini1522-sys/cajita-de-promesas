@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 import 'disenos.dart';
 
+part 'fondos_mas.dart';
+
 /// Dibuja el fondo de una plantilla. Se adapta a cualquier tamaño,
 /// así sirve tanto para la imagen como para los botones chiquitos.
 class FondoTarjeta extends StatelessWidget {
@@ -121,6 +123,66 @@ class FondoTarjeta extends StatelessWidget {
           ColoredBox(color: paleta.fondo.first),
           _Rayas(paleta.fondo.last),
         );
+      case TipoFondo.arcoiris:
+        return _con(_vertical(), _Arcoiris());
+      case TipoFondo.paloma:
+        return _con(_vertical(), _Palomas(a), [_resplandor]);
+      case TipoFondo.biblia:
+        return _con(_vertical(), _Biblia(a));
+      case TipoFondo.velas:
+        return _con(_vertical(), _Velas(a));
+      case TipoFondo.trigo:
+        return _con(_vertical(), _Trigo(a));
+      case TipoFondo.sol:
+        return _con(_vertical(), _Sol(a));
+      case TipoFondo.dunas:
+        return _con(_vertical(), _Dunas(a));
+      case TipoFondo.lluvia:
+        return _con(_vertical(), _Lluvia(paleta.texto));
+      case TipoFondo.nieve:
+        return _con(_vertical(), _Nieve());
+      case TipoFondo.mariposas:
+        return _con(_degradado(), _Mariposas(a));
+      case TipoFondo.globos:
+        return _con(_vertical(), _Globos(), [_resplandor]);
+      case TipoFondo.galaxia:
+        return _con(_degradado(), _Galaxia(a));
+      case TipoFondo.cuadrille:
+        return _con(ColoredBox(color: paleta.fondo.first), _Cuadrille(a));
+      case TipoFondo.ondas:
+        return _con(_degradado(), _Ondas(paleta.texto));
+      case TipoFondo.guirnalda:
+        return _con(_vertical(), _Guirnalda());
+      case TipoFondo.carta:
+        return _con(
+          ColoredBox(color: paleta.fondo.first),
+          _Carta(a, paleta.fondo.first),
+        );
+      case TipoFondo.pergamino:
+        return _con(
+          ColoredBox(color: paleta.fondo.first),
+          _Pergamino(paleta.fondo.last),
+        );
+      case TipoFondo.polaroid:
+        return _con(_degradado(), _Polaroid());
+      case TipoFondo.corona:
+        return _con(
+          _degradado(),
+          _Corona(Color.lerp(const Color(0xFF4C8C4A), a, 0.15)!, a),
+        );
+      case TipoFondo.laurel:
+        return _con(_vertical(), _Laurel(a));
+      case TipoFondo.abstracto:
+        return _con(ColoredBox(color: paleta.fondo.first), _Abstracto(a));
+      case TipoFondo.ladrillos:
+        return _con(
+          ColoredBox(color: paleta.fondo.last),
+          _Ladrillos(paleta.fondo.first),
+        );
+      case TipoFondo.tulipanes:
+        return _con(_vertical(), _Tulipanes(a));
+      case TipoFondo.faro:
+        return _con(_vertical(), _Faro(a));
       case TipoFondo.foto:
         final f = foto;
         if (f == null) {

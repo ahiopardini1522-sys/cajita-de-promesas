@@ -62,7 +62,13 @@ class TarjetaPromesa extends StatelessWidget {
     cuerpo *= 1 + (ajustes.tamano - 1) * 0.7;
 
     final margenX = p >= 1 ? 26.0 : 30.0;
-    final margenArriba = plantilla.tipo == TipoFondo.pizarra ? 34.0 : 26.0;
+    const conBorde = {
+      TipoFondo.pizarra,
+      TipoFondo.pergamino,
+      TipoFondo.carta,
+      TipoFondo.polaroid,
+    };
+    final margenArriba = conBorde.contains(plantilla.tipo) ? 34.0 : 26.0;
     final anchoTexto = ancho - margenX * 2;
     final alinear = ajustes.izquierda ? TextAlign.left : TextAlign.center;
     final sombras = ajustes.sombra
@@ -198,7 +204,19 @@ class TarjetaPromesa extends StatelessWidget {
         switch (plantilla.tipo) {
           TipoFondo.noche || TipoFondo.bokeh => '✧',
           TipoFondo.papelito || TipoFondo.corazones => '♥',
-          TipoFondo.madera || TipoFondo.cruz || TipoFondo.rayos => '✝',
+          TipoFondo.madera ||
+          TipoFondo.cruz ||
+          TipoFondo.rayos ||
+          TipoFondo.biblia ||
+          TipoFondo.paloma ||
+          TipoFondo.laurel ||
+          TipoFondo.pergamino =>
+            '✝',
+          TipoFondo.tulipanes || TipoFondo.corona || TipoFondo.mariposas =>
+            '✿',
+          TipoFondo.nieve => '❄',
+          TipoFondo.arcoiris => '☁',
+          TipoFondo.sol || TipoFondo.trigo || TipoFondo.dunas => '☀',
           TipoFondo.flores || TipoFondo.lunares => '❀',
           TipoFondo.hojas => '🌿',
           TipoFondo.nubes => '☁',
