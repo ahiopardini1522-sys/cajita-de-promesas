@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../datos/almacen_promesas.dart';
 import '../utilidades/fecha.dart';
+import '../utilidades/recordatorio.dart';
 import '../utilidades/widget_inicio.dart';
 import '../widgets/cajita.dart';
 import '../widgets/papelito.dart';
@@ -63,6 +64,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
       curve: const Interval(0.9, 1.0),
     );
     _cargarHoy();
+    RecordatorioDiario.rearmar();
   }
 
   Future<void> _cargarHoy() async {
@@ -118,6 +120,117 @@ class _PantallaCajitaState extends State<PantallaCajita>
             : 'Quitada de tus favoritas'),
         duration: const Duration(seconds: 2),
       ));
+  }
+
+  Future<void> _abrirRecordatorio() async {
+    final e = await RecordatorioDiario.estado();
+    if (!mounted) return;
+    var activo = e.activo;
+    var hora = TimeOfDay(hour: e.hora, minute: e.minuto);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFFFFFBF5),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (contexto) => StatefulBuilder(
+        builder: (contexto, refrescar) {
+          final textoHora =
+              '${hora.hour.toString().padLeft(2, '0')}:${hora.minute.toString().padLeft(2, '0')}';
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.black26,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'Recordatorio diario',
+                    style: TextStyle(
+                      fontFamily: 'serif',
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      color: Cajita.rojoOscuro,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Te avisamos todos los días que tu promesa te espera. '
+                    'Si ese día ya la sacaste, no te molestamos.',
+                    style: TextStyle(fontSize: 15, color: Color(0xFF8A5A44)),
+                  ),
+                  const SizedBox(height: 12),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    activeColor: Cajita.rojoOscuro,
+                    title: const Text(
+                      'Avisarme todos los días',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    value: activo,
+                    onChanged: (v) async {
+                      refrescar(() => activo = v);
+                      if (v) {
+                        await RecordatorioDiario.activar(hora.hour, hora.minute);
+                      } else {
+                        await RecordatorioDiario.desactivar();
+                      }
+                    },
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    enabled: activo,
+                    leading: const Icon(Icons.schedule_rounded,
+                        color: Cajita.rojoOscuro),
+                    title: const Text('Hora'),
+                    trailing: Text(
+                      textoHora,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: Cajita.rojoOscuro,
+                      ),
+                    ),
+                    onTap: () async {
+                      final elegida = await showTimePicker(
+                        context: contexto,
+                        initialTime: hora,
+                        helpText: '¿A qué hora te aviso?',
+                      );
+                      if (elegida == null) return;
+                      refrescar(() => hora = elegida);
+                      await RecordatorioDiario.activar(
+                          elegida.hour, elegida.minute);
+                    },
+                  ),
+                  const SizedBox(height: 6),
+                  TextButton.icon(
+                    onPressed: RecordatorioDiario.probar,
+                    icon: const Icon(Icons.notifications_active_outlined),
+                    label: const Text('Probar ahora cómo se ve'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Cajita.rojoOscuro,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   void _abrirMisPromesas() {
@@ -282,6 +395,27 @@ class _PantallaCajitaState extends State<PantallaCajita>
                       left: 24,
                       right: 24,
                       child: const _Titulo(),
+                    ),
+
+                    // Botón del recordatorio
+                    Positioned(
+                      top: relleno.top + 6,
+                      left: 6,
+                      child: IgnorePointer(
+                        ignoring: !_anim.isDismissed,
+                        child: Opacity(
+                          opacity: (1 - _anim.value * 4).clamp(0.0, 1.0),
+                          child: IconButton(
+                            tooltip: 'Recordatorio diario',
+                            onPressed: _abrirRecordatorio,
+                            icon: const Icon(
+                              Icons.notifications_rounded,
+                              color: Cajita.rojoOscuro,
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
 
                     // Botón "Mis promesas"

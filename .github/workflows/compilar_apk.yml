@@ -33,17 +33,21 @@ jobs:
       - name: Poner el nombre de la app
         run: sed -i 's/android:label="[^"]*"/android:label="Cajita de Promesas"/' android/app/src/main/AndroidManifest.xml
 
-      - name: Agregar el widget de la pantalla de inicio
+      - name: Agregar el widget y el recordatorio (código de Android)
         run: |
           MA=$(find android/app/src/main -name 'MainActivity.kt' | head -1)
           K=$(dirname "$MA")
           PAQ=$(grep -m1 '^package' "$MA" | awk '{print $2}')
           echo "Carpeta: $K  Paquete: $PAQ"
-          sed "s/^package .*/package $PAQ/" android_extra/kotlin/PromesaWidget.kt > "$K/PromesaWidget.kt"
+          for f in android_extra/kotlin/*.kt; do
+            sed "s/^package .*/package $PAQ/" "$f" > "$K/$(basename "$f")"
+          done
           cp -r android_extra/res/. android/app/src/main/res/
           M=android/app/src/main/AndroidManifest.xml
           grep -q PromesaWidget $M || sed -i 's|</application>|    <receiver android:name=".PromesaWidget" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/promesa_widget_info"/></receiver>\n    </application>|' $M
-          grep -n "PromesaWidget" $M
+          grep -q RecordatorioReceiver $M || sed -i 's|</application>|    <receiver android:name=".RecordatorioReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>\n    </application>|' $M
+          grep -q POST_NOTIFICATIONS $M || sed -i '0,/<application/s//<uses-permission android:name="android.permission.POST_NOTIFICATIONS"\/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"\/>\n    <application/' $M
+          grep -n "PromesaWidget\|Recordatorio\|POST_NOTIF\|BOOT" $M
 
       - name: Permiso de internet (para bajar las letras)
         run: |

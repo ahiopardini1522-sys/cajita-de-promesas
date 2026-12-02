@@ -12,6 +12,7 @@ bíblica (Reina-Valera 1960) al azar.
 6. **Mis promesas: historial de las que salieron y favoritas** ✅
 7. **47 diseños y grilla "Ver todos" para elegirlos** ✅
 8. **Widget para la pantalla de inicio con la promesa del día** ✅
+9. **Recordatorio diario con notificación a la hora que elijas** ✅
 
 ## Cómo obtener el APK (sin compilar en la compu)
 1. En GitHub, creá un repositorio nuevo llamado `cajita-de-promesas`.
