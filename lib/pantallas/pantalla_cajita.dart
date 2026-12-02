@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../datos/almacen_promesas.dart';
 import '../utilidades/fecha.dart';
 import '../utilidades/recordatorio.dart';
+import '../utilidades/sonidos.dart';
 import '../utilidades/widget_inicio.dart';
 import '../widgets/cajita.dart';
 import '../widgets/papelito.dart';
@@ -28,6 +29,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
   late final Animation<double> _salida;
   late final Animation<double> _desenrollar;
   late final Animation<double> _botones;
+  late final AnimationController _latido;
 
   final _almacen = AlmacenPromesas();
   PromesaDelDia? _hoy;
@@ -63,8 +65,15 @@ class _PantallaCajitaState extends State<PantallaCajita>
       parent: _anim,
       curve: const Interval(0.9, 1.0),
     );
+    _latido = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 450),
+    );
     _cargarHoy();
     RecordatorioDiario.rearmar();
+    Sonidos.cargar().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   Future<void> _cargarHoy() async {
@@ -81,6 +90,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
   @override
   void dispose() {
     _anim.dispose();
+    _latido.dispose();
     _respirar.dispose();
     super.dispose();
   }
@@ -101,6 +111,10 @@ class _PantallaCajitaState extends State<PantallaCajita>
         _mostrada = elegida;
         _favorita = favorita;
       });
+      Sonidos.tocar('abrir');
+      Future.delayed(const Duration(milliseconds: 1400), () {
+        if (mounted && _anim.isAnimating) Sonidos.tocar('papel');
+      });
       _anim.forward();
     } finally {
       _ocupado = false;
@@ -112,6 +126,10 @@ class _PantallaCajitaState extends State<PantallaCajita>
     final marcada = await _almacen.alternarFavorita(_mostrada.indice);
     if (!mounted) return;
     setState(() => _favorita = marcada);
+    if (marcada) {
+      Sonidos.tocar('favorita');
+      _latido.forward(from: 0);
+    }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
@@ -405,14 +423,44 @@ class _PantallaCajitaState extends State<PantallaCajita>
                         ignoring: !_anim.isDismissed,
                         child: Opacity(
                           opacity: (1 - _anim.value * 4).clamp(0.0, 1.0),
-                          child: IconButton(
-                            tooltip: 'Recordatorio diario',
-                            onPressed: _abrirRecordatorio,
-                            icon: const Icon(
-                              Icons.notifications_rounded,
-                              color: Cajita.rojoOscuro,
-                              size: 28,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Recordatorio diario',
+                                onPressed: _abrirRecordatorio,
+                                icon: const Icon(
+                                  Icons.notifications_rounded,
+                                  color: Cajita.rojoOscuro,
+                                  size: 28,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: Sonidos.activo
+                                    ? 'Silenciar sonidos'
+                                    : 'Activar sonidos',
+                                onPressed: () async {
+                                  await Sonidos.alternar();
+                                  if (!mounted) return;
+                                  setState(() {});
+                                  ScaffoldMessenger.of(context)
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(SnackBar(
+                                      content: Text(Sonidos.activo
+                                          ? 'Sonidos activados'
+                                          : 'Sonidos silenciados'),
+                                      duration: const Duration(seconds: 2),
+                                    ));
+                                },
+                                icon: Icon(
+                                  Sonidos.activo
+                                      ? Icons.volume_up_rounded
+                                      : Icons.volume_off_rounded,
+                                  color: Cajita.rojoOscuro,
+                                  size: 26,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -513,6 +561,24 @@ class _PantallaCajitaState extends State<PantallaCajita>
                         ),
                       ),
 
+                    // Destellos dorados al salir el papelito
+                    if (papelVisible)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: _Destellos(
+                              estallido:
+                                  ((_anim.value - 0.45) / 0.55).clamp(0.0, 1.0),
+                              brillo: _anim.value >= 1 ? _respirar.value : -1,
+                              centro: Offset(
+                                medidas.maxWidth / 2,
+                                destinoPapel + 130,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
                     // Botón para volver
                     Positioned(
                       left: 0,
@@ -529,10 +595,19 @@ class _PantallaCajitaState extends State<PantallaCajita>
                             children: [
                               FilledButton.icon(
                                 onPressed: _alternarFavorita,
-                                icon: Icon(
-                                  _favorita
-                                      ? Icons.favorite_rounded
-                                      : Icons.favorite_border_rounded,
+                                icon: AnimatedBuilder(
+                                  animation: _latido,
+                                  builder: (_, hijo) => Transform.scale(
+                                    scale: 1 +
+                                        0.5 *
+                                            math.sin(math.pi * _latido.value),
+                                    child: hijo,
+                                  ),
+                                  child: Icon(
+                                    _favorita
+                                        ? Icons.favorite_rounded
+                                        : Icons.favorite_border_rounded,
+                                  ),
                                 ),
                                 label: Text(_favorita ? 'Favorita' : 'Guardar'),
                                 style: FilledButton.styleFrom(
@@ -625,4 +700,71 @@ class _Titulo extends StatelessWidget {
       ],
     );
   }
+}
+
+
+/// Estallido de estrellitas cuando sale el papelito, y un brillo suave
+/// mientras se lee.
+class _Destellos extends CustomPainter {
+  _Destellos({
+    required this.estallido,
+    required this.brillo,
+    required this.centro,
+  });
+
+  final double estallido;
+  final double brillo;
+  final Offset centro;
+
+  static const _dorado = Color(0xFFFFD76E);
+
+  void _estrella(Canvas canvas, Offset p, double r, Color c) {
+    final camino = Path()
+      ..moveTo(p.dx, p.dy - r)
+      ..quadraticBezierTo(p.dx, p.dy, p.dx + r, p.dy)
+      ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy + r)
+      ..quadraticBezierTo(p.dx, p.dy, p.dx - r, p.dy)
+      ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy - r)
+      ..close();
+    canvas.drawPath(camino, Paint()..color = c);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final azar = math.Random(5);
+    if (estallido > 0 && estallido < 1) {
+      final t = Curves.easeOutCubic.transform(estallido);
+      final alfa = ((1 - estallido) * 255).round().clamp(0, 255).toInt();
+      for (var i = 0; i < 38; i++) {
+        final angulo = azar.nextDouble() * math.pi * 2;
+        final distancia = 60 + azar.nextDouble() * 170;
+        final r = 3 + azar.nextDouble() * 6;
+        final p = centro +
+            Offset(math.cos(angulo), math.sin(angulo)) * distancia * t +
+            Offset(0, 40 * t * t);
+        final c = (i % 3 == 0 ? Colors.white : _dorado).withAlpha(alfa);
+        _estrella(canvas, p, r * (1 - 0.4 * t), c);
+      }
+    }
+    if (brillo >= 0) {
+      for (var i = 0; i < 9; i++) {
+        final p = Offset(
+          size.width * (0.08 + azar.nextDouble() * 0.84),
+          centro.dy - 150 + azar.nextDouble() * 330,
+        );
+        final fase = (brillo + i / 9) % 1.0;
+        final intensidad = math.sin(math.pi * fase);
+        _estrella(
+          canvas,
+          p,
+          2 + 4 * intensidad,
+          _dorado.withAlpha((intensidad * 200).round()),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Destellos old) =>
+      old.estallido != estallido || old.brillo != brillo || old.centro != centro;
 }

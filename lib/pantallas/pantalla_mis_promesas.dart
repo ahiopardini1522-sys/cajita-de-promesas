@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../datos/almacen_promesas.dart';
 import '../datos/promesas.dart';
 import '../utilidades/fecha.dart';
+import '../utilidades/sonidos.dart';
 import '../widgets/cajita.dart';
 import 'pantalla_imagen.dart';
 
@@ -53,7 +54,8 @@ class _PantallaMisPromesasState extends State<PantallaMisPromesas> {
   }
 
   Future<void> _alternar(int indice) async {
-    await _almacen.alternarFavorita(indice);
+    final marcada = await _almacen.alternarFavorita(indice);
+    if (marcada) Sonidos.tocar('favorita');
     final f = await _almacen.favoritas();
     if (mounted) setState(() => _favoritas = f);
   }
