@@ -9,6 +9,7 @@ import '../utilidades/fecha.dart';
 import '../widgets/cajita.dart';
 import '../widgets/papelito.dart';
 import 'pantalla_imagen.dart';
+import 'pantalla_mis_promesas.dart';
 
 class PantallaCajita extends StatefulWidget {
   const PantallaCajita({super.key});
@@ -30,6 +31,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
   PromesaDelDia? _hoy;
   PromesaDelDia _mostrada = const PromesaDelDia(indice: 0, indiceColor: 0);
   bool _ocupado = false;
+  bool _favorita = false;
 
   @override
   void initState() {
@@ -83,15 +85,38 @@ class _PantallaCajitaState extends State<PantallaCajita>
       // Si hoy ya salió una, se vuelve a mostrar la misma.
       final yaSalio = await _almacen.promesaDeHoy();
       final elegida = yaSalio ?? await _almacen.sacarPromesaNueva();
+      final favorita = await _almacen.esFavorita(elegida.indice);
       if (!mounted) return;
       setState(() {
         _hoy = elegida;
         _mostrada = elegida;
+        _favorita = favorita;
       });
       _anim.forward();
     } finally {
       _ocupado = false;
     }
+  }
+
+  Future<void> _alternarFavorita() async {
+    HapticFeedback.lightImpact();
+    final marcada = await _almacen.alternarFavorita(_mostrada.indice);
+    if (!mounted) return;
+    setState(() => _favorita = marcada);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(marcada
+            ? 'Guardada en tus favoritas ♥'
+            : 'Quitada de tus favoritas'),
+        duration: const Duration(seconds: 2),
+      ));
+  }
+
+  void _abrirMisPromesas() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const PantallaMisPromesas()),
+    );
   }
 
   void _crearImagen() {
@@ -252,6 +277,27 @@ class _PantallaCajitaState extends State<PantallaCajita>
                       child: const _Titulo(),
                     ),
 
+                    // Botón "Mis promesas"
+                    Positioned(
+                      top: relleno.top + 6,
+                      right: 6,
+                      child: IgnorePointer(
+                        ignoring: !_anim.isDismissed,
+                        child: Opacity(
+                          opacity: (1 - _anim.value * 4).clamp(0.0, 1.0),
+                          child: IconButton(
+                            tooltip: 'Mis promesas',
+                            onPressed: _abrirMisPromesas,
+                            icon: const Icon(
+                              Icons.collections_bookmark_rounded,
+                              color: Cajita.rojoOscuro,
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
                     // Cajita
                     Positioned(
                       left: 0,
@@ -340,6 +386,23 @@ class _PantallaCajitaState extends State<PantallaCajita>
                             spacing: 12,
                             runSpacing: 10,
                             children: [
+                              FilledButton.icon(
+                                onPressed: _alternarFavorita,
+                                icon: Icon(
+                                  _favorita
+                                      ? Icons.favorite_rounded
+                                      : Icons.favorite_border_rounded,
+                                ),
+                                label: Text(_favorita ? 'Favorita' : 'Guardar'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: Cajita.rojo,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 14,
+                                  ),
+                                ),
+                              ),
                               FilledButton.icon(
                                 onPressed: _verReflexion,
                                 icon: const Icon(Icons.menu_book_rounded),

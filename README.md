@@ -9,7 +9,7 @@ bíblica (Reina-Valera 1960) al azar.
 3. **Crear imagen de la promesa, guardarla y compartirla** ✅
 4. **Editor de imágenes: 6 diseños, colores, letras, formatos y significado abajo** ✅
 5. **Más diseños (23), letras (33), colores propios, tu foto de fondo y ajustes** ✅
-6. Historial de favoritas
+6. **Mis promesas: historial de las que salieron y favoritas** ✅
 
 ## Cómo obtener el APK (sin compilar en la compu)
 1. En GitHub, creá un repositorio nuevo llamado `cajita-de-promesas`.
