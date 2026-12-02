@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../datos/almacen_promesas.dart';
 import '../utilidades/fecha.dart';
+import '../utilidades/widget_inicio.dart';
 import '../widgets/cajita.dart';
 import '../widgets/papelito.dart';
 import 'pantalla_imagen.dart';
@@ -66,6 +67,11 @@ class _PantallaCajitaState extends State<PantallaCajita>
 
   Future<void> _cargarHoy() async {
     final hoy = await _almacen.promesaDeHoy();
+    if (hoy != null) {
+      actualizarWidget(hoy);
+    } else {
+      refrescarWidget();
+    }
     if (!mounted) return;
     setState(() => _hoy = hoy);
   }
@@ -86,6 +92,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
       final yaSalio = await _almacen.promesaDeHoy();
       final elegida = yaSalio ?? await _almacen.sacarPromesaNueva();
       final favorita = await _almacen.esFavorita(elegida.indice);
+      actualizarWidget(elegida);
       if (!mounted) return;
       setState(() {
         _hoy = elegida;
