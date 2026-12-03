@@ -14,6 +14,7 @@ bíblica (Reina-Valera 1960) al azar.
 8. **Widget para la pantalla de inicio con la promesa del día** ✅
 9. **Recordatorio diario con notificación a la hora que elijas** ✅
 10. **Sonidos (con botón para silenciar) y destellos al abrir la cajita** ✅
+11. **Modo oscuro (automático, claro u oscuro)** ✅
 
 ## Cómo obtener el APK (sin compilar en la compu)
 1. En GitHub, creá un repositorio nuevo llamado `cajita-de-promesas`.

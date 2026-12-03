@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../utilidades/tema.dart';
 import '../datos/almacen_promesas.dart';
 import '../utilidades/fecha.dart';
 import '../utilidades/recordatorio.dart';
@@ -33,7 +34,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
 
   final _almacen = AlmacenPromesas();
   PromesaDelDia? _hoy;
-  PromesaDelDia _mostrada = const PromesaDelDia(indice: 0, indiceColor: 0);
+  PromesaDelDia _mostrada = PromesaDelDia(indice: 0, indiceColor: 0);
   bool _ocupado = false;
   bool _favorita = false;
 
@@ -42,32 +43,32 @@ class _PantallaCajitaState extends State<PantallaCajita>
     super.initState();
     _anim = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2600),
+      duration: Duration(milliseconds: 2600),
     );
     _respirar = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: Duration(milliseconds: 1800),
     )..repeat(reverse: true);
 
     _tapa = CurvedAnimation(
       parent: _anim,
-      curve: const Interval(0.0, 0.22, curve: Curves.easeOutBack),
+      curve: Interval(0.0, 0.22, curve: Curves.easeOutBack),
     );
     _salida = CurvedAnimation(
       parent: _anim,
-      curve: const Interval(0.18, 0.55, curve: Curves.easeInOutCubic),
+      curve: Interval(0.18, 0.55, curve: Curves.easeInOutCubic),
     );
     _desenrollar = CurvedAnimation(
       parent: _anim,
-      curve: const Interval(0.55, 0.95, curve: Curves.easeInOut),
+      curve: Interval(0.55, 0.95, curve: Curves.easeInOut),
     );
     _botones = CurvedAnimation(
       parent: _anim,
-      curve: const Interval(0.9, 1.0),
+      curve: Interval(0.9, 1.0),
     );
     _latido = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 450),
+      duration: Duration(milliseconds: 450),
     );
     _cargarHoy();
     RecordatorioDiario.rearmar();
@@ -112,7 +113,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
         _favorita = favorita;
       });
       Sonidos.tocar('abrir');
-      Future.delayed(const Duration(milliseconds: 1400), () {
+      Future.delayed(Duration(milliseconds: 1400), () {
         if (mounted && _anim.isAnimating) Sonidos.tocar('papel');
       });
       _anim.forward();
@@ -136,7 +137,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
         content: Text(marcada
             ? 'Guardada en tus favoritas ♥'
             : 'Quitada de tus favoritas'),
-        duration: const Duration(seconds: 2),
+        duration: Duration(seconds: 2),
       ));
   }
 
@@ -148,8 +149,8 @@ class _PantallaCajitaState extends State<PantallaCajita>
 
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFFFFFBF5),
-      shape: const RoundedRectangleBorder(
+      backgroundColor: T.hoja,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (contexto) => StatefulBuilder(
@@ -158,7 +159,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
               '${hora.hour.toString().padLeft(2, '0')}:${hora.minute.toString().padLeft(2, '0')}';
           return SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+              padding: EdgeInsets.fromLTRB(24, 12, 24, 20),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,32 +169,32 @@ class _PantallaCajitaState extends State<PantallaCajita>
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.black26,
+                        color: T.manija,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  const Text(
+                  SizedBox(height: 18),
+                  Text(
                     'Recordatorio diario',
                     style: TextStyle(
                       fontFamily: 'serif',
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
-                      color: Cajita.rojoOscuro,
+                      color: T.acento,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  const Text(
+                  SizedBox(height: 6),
+                  Text(
                     'Te avisamos todos los días que tu promesa te espera. '
                     'Si ese día ya la sacaste, no te molestamos.',
-                    style: TextStyle(fontSize: 15, color: Color(0xFF8A5A44)),
+                    style: TextStyle(fontSize: 15, color: T.suave),
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    activeColor: Cajita.rojoOscuro,
-                    title: const Text(
+                    activeColor: T.acento,
+                    title: Text(
                       'Avisarme todos los días',
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
@@ -210,15 +211,15 @@ class _PantallaCajitaState extends State<PantallaCajita>
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     enabled: activo,
-                    leading: const Icon(Icons.schedule_rounded,
-                        color: Cajita.rojoOscuro),
-                    title: const Text('Hora'),
+                    leading: Icon(Icons.schedule_rounded,
+                        color: T.acento),
+                    title: Text('Hora'),
                     trailing: Text(
                       textoHora,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: Cajita.rojoOscuro,
+                        color: T.acento,
                       ),
                     ),
                     onTap: () async {
@@ -233,13 +234,13 @@ class _PantallaCajitaState extends State<PantallaCajita>
                           elegida.hour, elegida.minute);
                     },
                   ),
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6),
                   TextButton.icon(
                     onPressed: RecordatorioDiario.probar,
-                    icon: const Icon(Icons.notifications_active_outlined),
-                    label: const Text('Probar ahora cómo se ve'),
+                    icon: Icon(Icons.notifications_active_outlined),
+                    label: Text('Probar ahora cómo se ve'),
                     style: TextButton.styleFrom(
-                      foregroundColor: Cajita.rojoOscuro,
+                      foregroundColor: T.acento,
                     ),
                   ),
                 ],
@@ -253,7 +254,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
 
   void _abrirMisPromesas() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const PantallaMisPromesas()),
+      MaterialPageRoute<void>(builder: (_) => PantallaMisPromesas()),
     );
   }
 
@@ -276,8 +277,8 @@ class _PantallaCajitaState extends State<PantallaCajita>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFFFFBF5),
-      shape: const RoundedRectangleBorder(
+      backgroundColor: T.hoja,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) {
@@ -300,16 +301,16 @@ class _PantallaCajitaState extends State<PantallaCajita>
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.black26,
+                      color: T.manija,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
+                SizedBox(height: 20),
                 Row(
                   children: [
                     Icon(Icons.menu_book_rounded, color: oscuro),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     Text(
                       'Reflexión',
                       style: TextStyle(
@@ -321,10 +322,10 @@ class _PantallaCajitaState extends State<PantallaCajita>
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Color.lerp(color, Colors.white, 0.65),
                     borderRadius: BorderRadius.circular(16),
@@ -334,7 +335,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
                     children: [
                       Text(
                         '“${promesa.texto}”',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'serif',
                           fontSize: 17,
                           height: 1.4,
@@ -342,7 +343,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
                           color: Color(0xFF3B2A20),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8),
                       Text(
                         promesa.cita,
                         textAlign: TextAlign.right,
@@ -354,13 +355,13 @@ class _PantallaCajitaState extends State<PantallaCajita>
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
+                SizedBox(height: 20),
                 Text(
                   promesa.explicacion,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     height: 1.55,
-                    color: Color(0xFF3B2A20),
+                    color: T.texto,
                   ),
                 ),
               ],
@@ -378,15 +379,18 @@ class _PantallaCajitaState extends State<PantallaCajita>
 
   @override
   Widget build(BuildContext context) {
+    T.mirar(context);
     final relleno = MediaQuery.of(context).padding;
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: T.oscuro ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFFFF6EA), Color(0xFFF3D3B8)],
+            colors: [T.fondo, T.fondo2],
           ),
         ),
         child: LayoutBuilder(
@@ -412,7 +416,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
                       top: relleno.top + 24,
                       left: 24,
                       right: 24,
-                      child: const _Titulo(),
+                      child: _Titulo(),
                     ),
 
                     // Botón del recordatorio
@@ -429,9 +433,9 @@ class _PantallaCajitaState extends State<PantallaCajita>
                               IconButton(
                                 tooltip: 'Recordatorio diario',
                                 onPressed: _abrirRecordatorio,
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.notifications_rounded,
-                                  color: Cajita.rojoOscuro,
+                                  color: T.acento,
                                   size: 28,
                                 ),
                               ),
@@ -449,14 +453,32 @@ class _PantallaCajitaState extends State<PantallaCajita>
                                       content: Text(Sonidos.activo
                                           ? 'Sonidos activados'
                                           : 'Sonidos silenciados'),
-                                      duration: const Duration(seconds: 2),
+                                      duration: Duration(seconds: 2),
                                     ));
                                 },
                                 icon: Icon(
                                   Sonidos.activo
                                       ? Icons.volume_up_rounded
                                       : Icons.volume_off_rounded,
-                                  color: Cajita.rojoOscuro,
+                                  color: T.acento,
+                                  size: 26,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Modo claro u oscuro',
+                                onPressed: () async {
+                                  await T.siguienteModo();
+                                  if (!mounted) return;
+                                  ScaffoldMessenger.of(context)
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(SnackBar(
+                                      content: Text(T.nombreModo),
+                                      duration: const Duration(seconds: 2),
+                                    ));
+                                },
+                                icon: Icon(
+                                  T.iconoModo,
+                                  color: T.acento,
                                   size: 26,
                                 ),
                               ),
@@ -477,9 +499,9 @@ class _PantallaCajitaState extends State<PantallaCajita>
                           child: IconButton(
                             tooltip: 'Mis promesas',
                             onPressed: _abrirMisPromesas,
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.collections_bookmark_rounded,
-                              color: Cajita.rojoOscuro,
+                              color: T.acento,
                               size: 28,
                             ),
                           ),
@@ -517,9 +539,9 @@ class _PantallaCajitaState extends State<PantallaCajita>
                               : 'Ya sacaste tu promesa de hoy.\n'
                                   'Tocá la cajita para volver a leerla.',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
-                            color: Color(0xFF8A5A44),
+                            color: T.suave,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -611,9 +633,9 @@ class _PantallaCajitaState extends State<PantallaCajita>
                                 ),
                                 label: Text(_favorita ? 'Favorita' : 'Guardar'),
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: Cajita.rojo,
-                                  padding: const EdgeInsets.symmetric(
+                                  backgroundColor: T.panel,
+                                  foregroundColor: T.corazon,
+                                  padding: EdgeInsets.symmetric(
                                     horizontal: 16,
                                     vertical: 14,
                                   ),
@@ -621,12 +643,12 @@ class _PantallaCajitaState extends State<PantallaCajita>
                               ),
                               FilledButton.icon(
                                 onPressed: _verReflexion,
-                                icon: const Icon(Icons.menu_book_rounded),
-                                label: const Text('Reflexión'),
+                                icon: Icon(Icons.menu_book_rounded),
+                                label: Text('Reflexión'),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: Cajita.dorado,
-                                  foregroundColor: const Color(0xFF3B2A20),
-                                  padding: const EdgeInsets.symmetric(
+                                  foregroundColor: Color(0xFF3B2A20),
+                                  padding: EdgeInsets.symmetric(
                                     horizontal: 16,
                                     vertical: 14,
                                   ),
@@ -634,12 +656,12 @@ class _PantallaCajitaState extends State<PantallaCajita>
                               ),
                               FilledButton.icon(
                                 onPressed: _crearImagen,
-                                icon: const Icon(Icons.image_rounded),
-                                label: const Text('Imagen'),
+                                icon: Icon(Icons.image_rounded),
+                                label: Text('Imagen'),
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: Cajita.rojoOscuro,
-                                  padding: const EdgeInsets.symmetric(
+                                  backgroundColor: T.panel,
+                                  foregroundColor: T.acento,
+                                  padding: EdgeInsets.symmetric(
                                     horizontal: 16,
                                     vertical: 14,
                                   ),
@@ -647,12 +669,12 @@ class _PantallaCajitaState extends State<PantallaCajita>
                               ),
                               FilledButton.icon(
                                 onPressed: _volverALaCajita,
-                                icon: const Icon(Icons.inventory_2_outlined),
-                                label: const Text('Volver'),
+                                icon: Icon(Icons.inventory_2_outlined),
+                                label: Text('Volver'),
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: Cajita.rojoOscuro,
+                                  backgroundColor: T.boton,
                                   foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
+                                  padding: EdgeInsets.symmetric(
                                     horizontal: 16,
                                     vertical: 14,
                                   ),
@@ -670,6 +692,7 @@ class _PantallaCajitaState extends State<PantallaCajita>
           },
         ),
       ),
+      ),
     );
   }
 }
@@ -679,7 +702,8 @@ class _Titulo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    T.mirar(context);
+    return Column(
       children: [
         Text(
           'Cajita de Promesas',
@@ -688,14 +712,14 @@ class _Titulo extends StatelessWidget {
             fontFamily: 'serif',
             fontSize: 32,
             fontWeight: FontWeight.w700,
-            color: Cajita.rojoOscuro,
+            color: T.acento,
           ),
         ),
         SizedBox(height: 6),
         Text(
           'Una promesa de Dios para tu día',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, color: Color(0xFF8A5A44)),
+          style: TextStyle(fontSize: 15, color: T.suave),
         ),
       ],
     );

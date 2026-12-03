@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../utilidades/tema.dart';
 import '../datos/promesas.dart';
 import '../widgets/cajita.dart';
 import '../widgets/disenos.dart';
@@ -33,8 +34,8 @@ class PantallaImagen extends StatefulWidget {
 }
 
 class _PantallaImagenState extends State<PantallaImagen> {
-  static const _marron = Color(0xFF8A5A44);
-  static const _crema = Color(0xFFFFF8EC);
+  static Color get _marron => T.suave;
+  static Color get _crema => T.crema;
 
   final _clave = GlobalKey();
   late final List<Plantilla> _plantillas = plantillasPara(widget.color);
@@ -46,7 +47,7 @@ class _PantallaImagenState extends State<PantallaImagen> {
   int _formato = 0;
   bool _significado = true;
   bool _fuenteElegida = false;
-  Ajustes _ajustes = const Ajustes(marco: false);
+  Ajustes _ajustes = Ajustes(marco: false);
   File? _foto;
   bool _trabajando = false;
 
@@ -225,17 +226,18 @@ class _PantallaImagenState extends State<PantallaImagen> {
 
   @override
   Widget build(BuildContext context) {
+    T.mirar(context);
     final plantilla = _plantillaActual;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF6EA),
+      backgroundColor: T.fondo,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Crear imagen',
           style: TextStyle(fontFamily: 'serif', fontWeight: FontWeight.w700),
         ),
         backgroundColor: Colors.transparent,
-        foregroundColor: Cajita.rojoOscuro,
+        foregroundColor: T.acento,
         elevation: 0,
       ),
       body: SafeArea(
@@ -245,11 +247,11 @@ class _PantallaImagenState extends State<PantallaImagen> {
             // Vista previa
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                padding: EdgeInsets.fromLTRB(20, 4, 20, 12),
                 child: Center(
                   child: FittedBox(
                     child: DecoratedBox(
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         boxShadow: [
                           BoxShadow(
                             color: Color(0x40000000),
@@ -279,8 +281,8 @@ class _PantallaImagenState extends State<PantallaImagen> {
 
             // Opciones
             Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: T.panel,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
                 boxShadow: [
                   BoxShadow(color: Color(0x1A000000), blurRadius: 12),
@@ -291,10 +293,10 @@ class _PantallaImagenState extends State<PantallaImagen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const TabBar(
-                      labelColor: Cajita.rojoOscuro,
+                    TabBar(
+                      labelColor: T.acento,
                       unselectedLabelColor: _marron,
-                      indicatorColor: Cajita.rojoOscuro,
+                      indicatorColor: T.acento,
                       dividerColor: Colors.transparent,
                       labelPadding: EdgeInsets.zero,
                       labelStyle:
@@ -311,7 +313,7 @@ class _PantallaImagenState extends State<PantallaImagen> {
                     SizedBox(
                       height: 108,
                       child: TabBarView(
-                        physics: const NeverScrollableScrollPhysics(),
+                        physics: NeverScrollableScrollPhysics(),
                         children: [
                           _pestanaDiseno(),
                           _pestanaColor(plantilla),
@@ -334,18 +336,18 @@ class _PantallaImagenState extends State<PantallaImagen> {
 
   Widget _fila(List<Widget> hijos) => ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         children: hijos,
       );
 
   Widget _icono(IconData icono, {bool activo = false, String? texto}) =>
       ColoredBox(
-        color: activo ? Cajita.rojoOscuro.withAlpha(30) : _crema,
+        color: activo ? T.acento.withAlpha(30) : _crema,
         child: Center(
           child: texto != null
-              ? Text(texto, style: const TextStyle(fontSize: 22))
+              ? Text(texto, style: TextStyle(fontSize: 22))
               : Icon(icono,
-                  color: activo ? Cajita.rojoOscuro : const Color(0xFF6B4A3A)),
+                  color: activo ? T.acento : T.suave),
         ),
       );
 
@@ -432,7 +434,7 @@ class _PantallaImagenState extends State<PantallaImagen> {
                   style: fuentes[i].verso(
                     TextStyle(
                       fontSize: 20 * fuentes[i].escala,
-                      color: const Color(0xFF3B2A20),
+                      color: T.texto,
                     ),
                   ),
                 ),
@@ -458,14 +460,14 @@ class _PantallaImagenState extends State<PantallaImagen> {
                       ? 30 / formatos[i].proporcion
                       : 30,
                   decoration: BoxDecoration(
-                    border: Border.all(color: Cajita.rojoOscuro, width: 2),
+                    border: Border.all(color: T.acento, width: 2),
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
               ),
             ),
           ),
-        const SizedBox(width: 6),
+        SizedBox(width: 6),
         _Opcion(
           elegida: _significado,
           etiqueta: _significado ? 'Con\nsignificado' : 'Sin\nsignificado',
@@ -523,7 +525,7 @@ class _PantallaImagenState extends State<PantallaImagen> {
         onTap: () => _cambiar(() => _ajustes = a.copiar(marca: !a.marca)),
         child: _icono(Icons.label_rounded, activo: a.marca),
       ),
-      const SizedBox(width: 6),
+      SizedBox(width: 6),
       _Opcion(
         elegida: a.adorno == null,
         etiqueta: 'Adorno\nautomático',
@@ -552,8 +554,8 @@ class _PantallaImagenState extends State<PantallaImagen> {
     final elegido = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFFFF6EA),
-      shape: const RoundedRectangleBorder(
+      backgroundColor: T.fondo,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (contexto) => DraggableScrollableSheet(
@@ -563,32 +565,32 @@ class _PantallaImagenState extends State<PantallaImagen> {
         minChildSize: 0.5,
         builder: (contexto, scroll) => Column(
           children: [
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Container(
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.black26,
+                color: T.manija,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: Text(
                 'Elegí un diseño (${_plantillas.length})',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'serif',
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: Cajita.rojoOscuro,
+                  color: T.acento,
                 ),
               ),
             ),
             Expanded(
               child: GridView.builder(
                 controller: scroll,
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                padding: EdgeInsets.fromLTRB(12, 8, 12, 24),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 3,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 10,
@@ -607,8 +609,8 @@ class _PantallaImagenState extends State<PantallaImagen> {
                             padding: EdgeInsets.all(elegida ? 3 : 1),
                             decoration: BoxDecoration(
                               color: elegida
-                                  ? Cajita.rojoOscuro
-                                  : const Color(0x26000000),
+                                  ? T.acento
+                                  : T.borde,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: ClipRRect(
@@ -637,7 +639,7 @@ class _PantallaImagenState extends State<PantallaImagen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: 4),
                         Text(
                           pl.nombreCorto,
                           maxLines: 1,
@@ -646,7 +648,7 @@ class _PantallaImagenState extends State<PantallaImagen> {
                             fontSize: 12,
                             fontWeight:
                                 elegida ? FontWeight.w700 : FontWeight.w500,
-                            color: elegida ? Cajita.rojoOscuro : _marron,
+                            color: elegida ? T.acento : _marron,
                           ),
                         ),
                       ],
@@ -679,9 +681,9 @@ class _PantallaImagenState extends State<PantallaImagen> {
     aplicar();
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: T.panel,
       barrierColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (contexto) => StatefulBuilder(
@@ -691,12 +693,12 @@ class _PantallaImagenState extends State<PantallaImagen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                  padding: EdgeInsets.fromLTRB(16, 10, 16, 6),
                   child: Text(
                     titulo,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: Cajita.rojoOscuro,
+                      color: T.acento,
                     ),
                   ),
                 ),
@@ -704,7 +706,7 @@ class _PantallaImagenState extends State<PantallaImagen> {
                   height: 40,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: EdgeInsets.symmetric(horizontal: 12),
                     children: [
                       for (final c in coloresLibres)
                         GestureDetector(
@@ -715,14 +717,14 @@ class _PantallaImagenState extends State<PantallaImagen> {
                           child: Container(
                             width: 34,
                             height: 34,
-                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            margin: EdgeInsets.symmetric(horizontal: 3),
                             decoration: BoxDecoration(
                               color: c,
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: c == actual
-                                    ? Cajita.rojoOscuro
-                                    : const Color(0x33000000),
+                                    ? T.acento
+                                    : T.borde,
                                 width: c == actual ? 3 : 1,
                               ),
                             ),
@@ -737,16 +739,16 @@ class _PantallaImagenState extends State<PantallaImagen> {
 
           return SafeArea(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: EdgeInsets.only(bottom: 12),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   Container(
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.black26,
+                      color: T.manija,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -761,13 +763,13 @@ class _PantallaImagenState extends State<PantallaImagen> {
                     grupo('Segundo color del fondo', fondo2, (c) => fondo2 = c),
                   grupo('Letras', letras, (c) => letras = c),
                   grupo('Cita y detalles', detalles, (c) => detalles = c),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   FilledButton(
                     onPressed: () => Navigator.of(contexto).pop(),
                     style: FilledButton.styleFrom(
-                      backgroundColor: Cajita.rojoOscuro,
+                      backgroundColor: T.boton,
                     ),
-                    child: const Text('Listo'),
+                    child: Text('Listo'),
                   ),
                 ],
               ),
@@ -779,31 +781,31 @@ class _PantallaImagenState extends State<PantallaImagen> {
   }
 
   Widget _botones() => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 2, 20, 14),
+        padding: EdgeInsets.fromLTRB(20, 2, 20, 14),
         child: Row(
           children: [
             Expanded(
               child: FilledButton.icon(
                 onPressed: _trabajando ? null : _guardar,
-                icon: const Icon(Icons.download_rounded),
-                label: const Text('Guardar'),
+                icon: Icon(Icons.download_rounded),
+                label: Text('Guardar'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: Cajita.rojoOscuro,
+                  backgroundColor: T.boton,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding: EdgeInsets.symmetric(vertical: 14),
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _trabajando ? null : _compartir,
-                icon: const Icon(Icons.share_rounded),
-                label: const Text('Compartir'),
+                icon: Icon(Icons.share_rounded),
+                label: Text('Compartir'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Cajita.rojoOscuro,
-                  side: const BorderSide(color: Cajita.rojoOscuro, width: 1.5),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  foregroundColor: T.acento,
+                  side: BorderSide(color: T.acento, width: 1.5),
+                  padding: EdgeInsets.symmetric(vertical: 14),
                 ),
               ),
             ),
@@ -828,6 +830,7 @@ class _Opcion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    T.mirar(context);
     return GestureDetector(
       onTap: onTap,
       child: SizedBox(
@@ -835,20 +838,20 @@ class _Opcion extends StatelessWidget {
         child: Column(
           children: [
             AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
+              duration: Duration(milliseconds: 180),
               width: 50,
               height: 50,
               padding: EdgeInsets.all(elegida ? 2.5 : 1),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                color: elegida ? Cajita.rojoOscuro : const Color(0x33000000),
+                color: elegida ? T.acento : T.borde,
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: child,
               ),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             Text(
               etiqueta,
               textAlign: TextAlign.center,
@@ -858,7 +861,7 @@ class _Opcion extends StatelessWidget {
                 fontSize: 10.5,
                 height: 1.15,
                 fontWeight: elegida ? FontWeight.w700 : FontWeight.w500,
-                color: elegida ? Cajita.rojoOscuro : const Color(0xFF8A5A44),
+                color: elegida ? T.acento : T.suave,
               ),
             ),
           ],

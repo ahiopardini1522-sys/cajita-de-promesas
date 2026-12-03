@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../utilidades/tema.dart';
 import '../datos/almacen_promesas.dart';
 import '../datos/promesas.dart';
 import '../utilidades/fecha.dart';
@@ -18,7 +19,7 @@ class PantallaMisPromesas extends StatefulWidget {
 }
 
 class _PantallaMisPromesasState extends State<PantallaMisPromesas> {
-  static const _marron = Color(0xFF8A5A44);
+  static Color get _marron => T.suave;
 
   final _almacen = AlmacenPromesas();
   List<EntradaHistorial> _historial = [];
@@ -64,8 +65,8 @@ class _PantallaMisPromesasState extends State<PantallaMisPromesas> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFFFFBF5),
-      shape: const RoundedRectangleBorder(
+      backgroundColor: T.hoja,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (contexto) => StatefulBuilder(
@@ -88,21 +89,21 @@ class _PantallaMisPromesasState extends State<PantallaMisPromesas> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.black26,
+                        color: T.manija,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
                   if (fecha != null)
                     Text(
                       fechaEnEspanol(fecha),
-                      style: const TextStyle(color: _marron, fontSize: 14),
+                      style: TextStyle(color: _marron, fontSize: 14),
                     ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Color.lerp(p.color, Colors.white, 0.65),
                       borderRadius: BorderRadius.circular(16),
@@ -112,7 +113,7 @@ class _PantallaMisPromesasState extends State<PantallaMisPromesas> {
                       children: [
                         Text(
                           '“${promesa.texto}”',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'serif',
                             fontSize: 17,
                             height: 1.4,
@@ -120,7 +121,7 @@ class _PantallaMisPromesasState extends State<PantallaMisPromesas> {
                             color: Color(0xFF3B2A20),
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         Text(
                           promesa.cita,
                           textAlign: TextAlign.right,
@@ -132,16 +133,16 @@ class _PantallaMisPromesasState extends State<PantallaMisPromesas> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  SizedBox(height: 18),
                   Text(
                     promesa.explicacion,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16.5,
                       height: 1.55,
-                      color: Color(0xFF3B2A20),
+                      color: T.texto,
                     ),
                   ),
-                  const SizedBox(height: 22),
+                  SizedBox(height: 22),
                   Row(
                     children: [
                       Expanded(
@@ -157,14 +158,13 @@ class _PantallaMisPromesasState extends State<PantallaMisPromesas> {
                           ),
                           label: Text(favorita ? 'Favorita' : 'Guardar'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Cajita.rojo,
-                            side: const BorderSide(
-                                color: Cajita.rojo, width: 1.5),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            foregroundColor: T.corazon,
+                            side: BorderSide(color: T.corazon, width: 1.5),
+                            padding: EdgeInsets.symmetric(vertical: 14),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      SizedBox(width: 12),
                       Expanded(
                         child: FilledButton.icon(
                           onPressed: () {
@@ -178,11 +178,11 @@ class _PantallaMisPromesasState extends State<PantallaMisPromesas> {
                               ),
                             );
                           },
-                          icon: const Icon(Icons.image_rounded),
-                          label: const Text('Imagen'),
+                          icon: Icon(Icons.image_rounded),
+                          label: Text('Imagen'),
                           style: FilledButton.styleFrom(
-                            backgroundColor: Cajita.rojoOscuro,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            backgroundColor: T.boton,
+                            padding: EdgeInsets.symmetric(vertical: 14),
                           ),
                         ),
                       ),
@@ -199,24 +199,25 @@ class _PantallaMisPromesasState extends State<PantallaMisPromesas> {
 
   @override
   Widget build(BuildContext context) {
+    T.mirar(context);
     return DefaultTabController(
       length: 2,
       initialIndex: widget.empezarEnFavoritas ? 1 : 0,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFFF6EA),
+        backgroundColor: T.fondo,
         appBar: AppBar(
-          title: const Text(
+          title: Text(
             'Mis promesas',
             style: TextStyle(fontFamily: 'serif', fontWeight: FontWeight.w700),
           ),
           backgroundColor: Colors.transparent,
-          foregroundColor: Cajita.rojoOscuro,
+          foregroundColor: T.acento,
           elevation: 0,
           bottom: TabBar(
-            labelColor: Cajita.rojoOscuro,
+            labelColor: T.acento,
             unselectedLabelColor: _marron,
-            indicatorColor: Cajita.rojoOscuro,
-            labelStyle: const TextStyle(fontWeight: FontWeight.w700),
+            indicatorColor: T.acento,
+            labelStyle: TextStyle(fontWeight: FontWeight.w700),
             tabs: [
               Tab(text: 'Historial (${_historial.length})'),
               Tab(text: 'Favoritas (${_favoritas.length})'),
@@ -224,7 +225,7 @@ class _PantallaMisPromesasState extends State<PantallaMisPromesas> {
           ),
         ),
         body: _cargando
-            ? const Center(child: CircularProgressIndicator())
+            ? Center(child: CircularProgressIndicator())
             : TabBarView(
                 children: [
                   _lista(
@@ -253,17 +254,17 @@ class _PantallaMisPromesasState extends State<PantallaMisPromesas> {
     if (cantidad == 0) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: EdgeInsets.all(32),
           child: Text(
             vacio,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, color: _marron, height: 1.5),
+            style: TextStyle(fontSize: 16, color: _marron, height: 1.5),
           ),
         ),
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 24),
       itemCount: cantidad,
       itemBuilder: (context, i) {
         final (p, fecha) = item(i);
@@ -296,9 +297,10 @@ class _Fila extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    T.mirar(context);
     final oscuro = Color.lerp(promesa.color, Colors.black, 0.5)!;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: 12),
       child: Material(
         color: Color.lerp(promesa.color, Colors.white, 0.72),
         borderRadius: BorderRadius.circular(16),
@@ -312,7 +314,7 @@ class _Fila extends StatelessWidget {
                 Container(width: 8, color: promesa.color),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+                    padding: EdgeInsets.fromLTRB(14, 12, 4, 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -324,12 +326,12 @@ class _Fila extends StatelessWidget {
                             color: oscuro,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: 4),
                         Text(
                           promesa.promesa.texto,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'serif',
                             fontStyle: FontStyle.italic,
                             fontSize: 14.5,
@@ -338,12 +340,12 @@ class _Fila extends StatelessWidget {
                           ),
                         ),
                         if (fecha != null) ...[
-                          const SizedBox(height: 6),
+                          SizedBox(height: 6),
                           Text(
                             fechaEnEspanol(fecha!),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
-                              color: Color(0xFF8A5A44),
+                              color: T.suave,
                             ),
                           ),
                         ],
